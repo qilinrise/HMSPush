@@ -12,6 +12,7 @@ accompanistDrawable = "0.37.3"
 htmlText = "1.6.0"
 coroutinesAndroid = "1.10.2"
 xposedApi = "82"
+libxposedApi = "102.0.0"
 hiddenApiBypass = "6.1"
 mavericks = "3.1.0"
 junit = "4.13.2"
@@ -19,6 +20,8 @@ kotlinxCoroutinesTest = "1.10.2"
 
 
 [libraries]
+androidsvg = { module = "com.caverock:androidsvg-aar", version = "1.4" }
+json = { module = "org.json:json", version = "20240303" }
 androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
@@ -41,6 +44,7 @@ accompanist-drawablepainter = { group = "com.google.accompanist", name = "accomp
 compose-html-text = { group = "de.charlex.compose", name = "html-text", version.ref = "htmlText" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutinesAndroid" }
 xposed-api = { group = "de.robv.android.xposed", name = "api", version.ref = "xposedApi" }
+libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposedApi" }
 hiddenapibypass = { group = "org.lsposed.hiddenapibypass", name = "hiddenapibypass", version.ref = "hiddenApiBypass" }
 mavericks = { module = "com.airbnb.android:mavericks", version.ref = "mavericks" }
 mavericks-compose = { module = "com.airbnb.android:mavericks-compose", version.ref = "mavericks" }
@@ -53,6 +57,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

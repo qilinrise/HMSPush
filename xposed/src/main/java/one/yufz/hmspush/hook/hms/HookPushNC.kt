@@ -1,11 +1,11 @@
 package one.yufz.hmspush.hook.hms
 
-import android.app.AndroidAppHelper
+import one.yufz.xposedkit.currentApplication
 import android.app.Notification
 import android.app.NotificationChannel
 import com.huawei.android.app.NotificationManagerEx
-import de.robv.android.xposed.XposedHelpers.ClassNotFoundError
 import one.yufz.hmspush.hook.XLog
+import one.yufz.reflectkit.Reflector
 import one.yufz.xposed.findClass
 import one.yufz.xposed.hookMethod
 
@@ -13,12 +13,7 @@ object HookPushNC {
     private const val TAG = "HookPushNC"
 
     fun canHook(classLoader: ClassLoader): Boolean {
-        return try {
-            classLoader.findClass("com.huawei.hsf.notification.HwNotificationManager")
-            true
-        } catch (e: ClassNotFoundError) {
-            false
-        }
+        return Reflector(classLoader).findClassOrNull("com.huawei.hsf.notification.HwNotificationManager") != null
     }
 
     fun hook(classLoader: ClassLoader) {
@@ -43,7 +38,7 @@ object HookPushNC {
         //boolean cancelNotification(HsfApi hsfApi, String packageName, int id, int userId)
         classHwNotificationManager.hookMethod("cancelNotification", classHsfApi, String::class.java, Int::class.java, Int::class.java) {
             replace {
-                NotificationManagerEx.cancelNotification(AndroidAppHelper.currentApplication(), args[1] as String, args[2] as Int)
+                NotificationManagerEx.cancelNotification(currentApplication(), args[1] as String, args[2] as Int)
                 return@replace true
             }
 
@@ -71,7 +66,7 @@ object HookPushNC {
         //boolean notify(HsfApi hsfApi, String packageName, int id, int userId, Notification notification)
         classHwNotificationManager.hookMethod("notify", classHsfApi, String::class.java, Int::class.java, Int::class.java, Notification::class.java) {
             replace {
-                NotificationManagerEx.notify(AndroidAppHelper.currentApplication(), args[1] as String, args[2] as Int, args[4] as Notification)
+                NotificationManagerEx.notify(currentApplication(), args[1] as String, args[2] as Int, args[4] as Notification)
                 return@replace true
             }
         }

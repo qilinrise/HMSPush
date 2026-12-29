@@ -3,21 +3,21 @@ package one.yufz.hmspush.hook.fakedevice
 import android.content.pm.PackageInfo
 import android.util.Base64
 import dalvik.system.DexClassLoader
-import de.robv.android.xposed.XC_MethodHook.Unhook
-import de.robv.android.xposed.XposedHelpers
-import de.robv.android.xposed.callbacks.XC_LoadPackage
+import one.yufz.xposedkit.HookTarget
 import one.yufz.hmspush.common.HMS_CORE_SIGNATURE
 import one.yufz.hmspush.common.HMS_PACKAGE_NAME
 import one.yufz.hmspush.hook.XLog
+import one.yufz.reflectkit.Reflector
 import one.yufz.xposed.*
+import one.yufz.xposedkit.HookHandle
 
 object FakeHmsSignature {
     private const val TAG = "FakeHmsSignature"
 
     private var verifyApkHashHooked = false
-    private var verifyApkHashUnhook: Unhook? = null
+    private var verifyApkHashUnhook: HookHandle? = null
 
-    fun hook(lpparam: XC_LoadPackage.LoadPackageParam) {
+    fun hook(lpparam: HookTarget) {
         XLog.d(TAG, "hook() called with: processName = ${lpparam.processName}")
 
         tryHookVerifyApkHash(lpparam.classLoader)
@@ -46,17 +46,20 @@ object FakeHmsSignature {
         if (verifyApkHashHooked) return
 
         try {
-            classLoader.findClass("com.huawei.hms.utils.ReadApkFileUtil")
-                .hookMethod("verifyApkHash", String::class.java) { replace { true } }
+            // A shared reflector would retain every probed DexClassLoader, even on a miss.
+            val reflector = Reflector(classLoader)
+            val clazz = reflector.findClass("com.huawei.hms.utils.ReadApkFileUtil")
+            reflector.findDeclaredMethod(clazz, "verifyApkHash", String::class.java)
+                .hook { replace { true } }
 
             XLog.d(TAG, "tryHookVerifyApkHash: verifyApkHash() hooked")
 
             verifyApkHashHooked = true
             verifyApkHashUnhook?.unhook()
-        } catch (e: XposedHelpers.ClassNotFoundError) {
-            XLog.d(TAG, "tryHookVerifyApkHash: ClassNotFoundError")
-        } catch (e: NoSuchMethodError) {
-            XLog.d(TAG, "tryHookVerifyApkHash: NoSuchMethodError")
+        } catch (e: ClassNotFoundException) {
+            XLog.d(TAG, "tryHookVerifyApkHash: class not found")
+        } catch (e: NoSuchMethodException) {
+            XLog.d(TAG, "tryHookVerifyApkHash: method not found")
         } catch (e: Throwable) {
             //ignore
         }
