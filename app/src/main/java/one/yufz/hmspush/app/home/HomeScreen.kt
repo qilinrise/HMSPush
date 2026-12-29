@@ -95,7 +95,8 @@ private fun AppBar() {
     // its colour while the list scrolls under it.
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.background,
         ),
         title = {
             Text(text = stringResource(id = R.string.app_name))
@@ -162,15 +163,6 @@ private fun AppBarMoreMenu() {
                 modifier = Modifier.requiredWidth(160.dp),
                 shape = RoundedCornerShape(20.dp),
             ) {
-                DropdownMenuItem(
-                    text = {
-                        Text(text = stringResource(id = R.string.open_hms_core_app_info))
-                    },
-                    onClick = {
-                        Util.launchAppInfo(context, HMS_PACKAGE_NAME)
-                        openMoreMenu = false
-                    }
-                )
                 DropdownMenuItem(
                     text = {
                         Text(text = stringResource(id = R.string.reboot_hms_core))

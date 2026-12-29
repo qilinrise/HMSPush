@@ -66,7 +66,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = mavericksViewModel()) {
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
                 ),
                 title = {
                     Text(text = stringResource(id = R.string.menu_settings))
