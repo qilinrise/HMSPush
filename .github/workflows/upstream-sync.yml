@@ -1,0 +1,146 @@
+name: Upstream Sync
+
+# Daily: merge fei-ke/HMSPush master into feat/m3-expressive and build.
+# Scheduled runs use the workflow file on the default branch (master);
+# the job itself checks out and updates feat/m3-expressive only.
+on:
+  schedule:
+    - cron: "17 19 * * *" # 03:17 Asia/Shanghai
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-and-build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_BRANCH: feat/m3-expressive
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: feat/m3-expressive
+          fetch-depth: 0
+
+      - name: Merge upstream if it has new commits
+        id: sync
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/fei-ke/HMSPush.git
+          git fetch upstream master
+
+          if git merge-base --is-ancestor upstream/master HEAD; then
+            echo "Upstream already merged; nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          NEW_COUNT=$(git rev-list --count HEAD..upstream/master)
+          UPSTREAM_SHORT=$(git rev-parse --short upstream/master)
+          echo "Upstream has $NEW_COUNT new commit(s), head $UPSTREAM_SHORT."
+
+          open_issue() {
+            TITLE="$1"
+            BODY="$2"
+            EXISTING=$(gh issue list --state open --search "in:title $TITLE" --json number --jq 'length')
+            if [ "$EXISTING" = "0" ]; then
+              gh issue create --title "$TITLE" --body "$BODY"
+            else
+              echo "Open issue already exists for: $TITLE"
+            fi
+          }
+
+          # GITHUB_TOKEN cannot push commits that touch workflow files.
+          WORKFLOW_CHANGES=$(git diff --name-only HEAD...upstream/master -- .github/workflows/)
+          if [ -n "$WORKFLOW_CHANGES" ]; then
+            open_issue "[upstream-sync] Upstream changed workflow files, manual merge needed" \
+              "Upstream fei-ke/HMSPush@$UPSTREAM_SHORT ($NEW_COUNT new commit(s)) changes workflow files, which the Actions token cannot push:
+
+          $WORKFLOW_CHANGES
+
+          Merge upstream/master into $TARGET_BRANCH manually (browser or local push), then re-run this workflow."
+            echo "::error::Upstream changed workflow files; manual merge needed."
+            exit 1
+          fi
+
+          if ! git merge --no-edit -m "merge: sync upstream fei-ke/HMSPush@$UPSTREAM_SHORT" upstream/master; then
+            CONFLICTS=$(git diff --name-only --diff-filter=U)
+            git merge --abort
+            open_issue "[upstream-sync] Merge conflict with upstream@$UPSTREAM_SHORT" \
+              "Automatic merge of upstream fei-ke/HMSPush@$UPSTREAM_SHORT ($NEW_COUNT new commit(s)) into $TARGET_BRANCH conflicted in:
+
+          $CONFLICTS
+
+          Resolve manually, keeping the fork's Expressive UI and NoticeFix changes, then push to $TARGET_BRANCH."
+            echo "::error::Merge conflict; issue opened."
+            exit 1
+          fi
+
+          if ! git push origin "HEAD:$TARGET_BRANCH"; then
+            open_issue "[upstream-sync] Push of upstream merge failed" \
+              "Merged upstream fei-ke/HMSPush@$UPSTREAM_SHORT locally in CI but pushing to $TARGET_BRANCH failed (possibly workflow-file permission or a concurrent push). Check the workflow run log and merge manually if needed."
+            echo "::error::Push failed; issue opened."
+            exit 1
+          fi
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: set up JDK
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "adopt"
+          cache: gradle
+
+      - name: Write key
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          if [ ! -z "${{ secrets.SIGNING_KEY }}" ]; then
+            echo STORE_PASSWORD='${{ secrets.KEY_STORE_PASSWORD }}' >> local.properties
+            echo KEY_ALIAS='${{ secrets.ALIAS }}' >> local.properties
+            echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}' >> local.properties
+            echo STORE_FILE_PATH='../release.keystore' >> local.properties
+            echo ${{ secrets.SIGNING_KEY }} | base64 --decode > release.keystore
+          fi
+
+      - name: Grant execute permission for gradlew
+        if: steps.sync.outputs.changed == 'true'
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        if: steps.sync.outputs.changed == 'true'
+        run: ./gradlew :reflect-kit:test :xposed-kit:testDebugUnitTest :xposed:testDebugUnitTest :app:testDebugUnitTest
+
+      - name: Build with Gradle
+        if: steps.sync.outputs.changed == 'true'
+        run: ./gradlew assemble
+
+      - name: Collect artifact name
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          echo "debug_artifact=$(basename -s .apk app/build/outputs/apk/debug/*.apk)" >> $GITHUB_ENV
+          echo "release_artifact=$(basename -s .apk app/build/outputs/apk/release/*.apk)" >> $GITHUB_ENV
+
+      - name: Upload Debug
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.debug_artifact }}
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Release
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.release_artifact }}
+          path: app/build/outputs/apk/release/*.apk
