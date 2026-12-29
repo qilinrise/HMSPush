@@ -7,7 +7,7 @@ import android.service.notification.StatusBarNotification
 import android.widget.RemoteViews
 import de.robv.android.xposed.XposedHelpers
 import one.yufz.hmspush.hook.XLog
-import one.yufz.xposed.getOrNull
+import one.yufz.reflectkit.getOrNull
 import one.yufz.xposed.hook
 import one.yufz.xposed.hookAllMethods
 import java.lang.reflect.Method
