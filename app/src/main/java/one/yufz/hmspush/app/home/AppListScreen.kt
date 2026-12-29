@@ -36,7 +36,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +56,8 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import one.yufz.hmspush.BuildConfig
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.R
 import one.yufz.hmspush.app.HmsPushClient
 import one.yufz.hmspush.app.theme.AppTheme
@@ -99,7 +100,7 @@ private fun AppCard(info: AppInfo, zygiskEnabled: Boolean) {
     val drawablePainter = rememberDrawablePainter(drawable)
     // Each app is its own rounded card, matching the grouped-card style.
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -289,12 +290,13 @@ private fun MoreDropdownMenu(expanded: Boolean, info: AppInfo, onDismissRequest:
 @Composable
 private fun UnregisterDialog(info: AppInfo, onDismissRequest: () -> Unit, viewModel: AppListViewModel = mavericksViewModel()) {
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismissRequest,
         title = {
             Text(text = stringResource(id = R.string.dialog_confirm_unregister))
         },
         confirmButton = {
-            TextButton(
+            ExpressiveTextButton(
                 onClick = {
                     viewModel.unregisterPush(info.packageName)
                     onDismissRequest()
@@ -304,7 +306,7 @@ private fun UnregisterDialog(info: AppInfo, onDismissRequest: () -> Unit, viewMo
             }
         },
         dismissButton = {
-            TextButton(
+            ExpressiveTextButton(
                 onClick = {
                     onDismissRequest()
                 }

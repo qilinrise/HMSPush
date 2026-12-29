@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 fun NoticeSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp),
     )
@@ -54,7 +54,7 @@ fun NoticeGroupCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -106,7 +106,7 @@ fun NoticeSwitchRow(
         headlineContent = { Text(text = title) },
         supportingContent = summary?.let { { Text(text = it) } },
         leadingContent = icon?.let {
-            { Icon(imageVector = it, contentDescription = null) }
+            { one.yufz.hmspush.app.widget.ExpressiveIconContainer(it) }
         },
         trailingContent = {
             CheckSwitch(checked = checked, onCheckedChange = onCheckedChange)
@@ -157,7 +157,7 @@ fun NoticeFuncRow(
             Text(text = androidx.compose.ui.res.stringResource(id = titleRes))
         },
         leadingContent = {
-            Icon(imageVector = icon, contentDescription = null)
+            one.yufz.hmspush.app.widget.ExpressiveIconContainer(icon)
         },
         supportingContent = {
             Text(text = androidx.compose.ui.res.stringResource(id = summaryRes))
@@ -204,7 +204,7 @@ fun NoticeActionRow(
         headlineContent = { Text(text = title) },
         supportingContent = summary?.let { { Text(text = it) } },
         leadingContent = icon?.let {
-            { Icon(imageVector = it, contentDescription = null) }
+            { one.yufz.hmspush.app.widget.ExpressiveIconContainer(it) }
         },
         trailingContent = value?.let {
             {

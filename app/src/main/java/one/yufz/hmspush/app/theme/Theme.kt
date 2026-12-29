@@ -3,8 +3,6 @@ package one.yufz.hmspush.app.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
-import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -41,11 +39,11 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
-// Material Design 3 default type scale and shape scale, applied app-wide so
-// every screen shares the same typography hierarchy and corner radii.
-private val AppTypography = Typography()
+// Material 3 Expressive type and shape scales (see Expressive.kt),
+// applied app-wide so every screen shares the same hierarchy.
+private val AppTypography = expressiveTypography()
 
-private val AppShapes = Shapes()
+private val AppShapes = ExpressiveShapes
 
 data class CustomColors(
     val active: Color,

@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,8 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +49,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.airbnb.mvrx.compose.collectAsState
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.widget.ExpressiveLoadingIndicator
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.app.HmsPushClient
 import one.yufz.hmspush.app.widget.LifecycleAware
 import one.yufz.hmspush.app.widget.PillSearchField
@@ -92,6 +94,9 @@ private fun AppBar() {
     // No scroll behaviour: like the Custom page, the top bar keeps
     // its colour while the list scrolls under it.
     TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
         title = {
             Text(text = stringResource(id = R.string.app_name))
         },
@@ -117,11 +122,12 @@ private fun AppBarMoreMenu() {
 
     if (showRestartSystemUiDialog) {
         AlertDialog(
+            shape = ExpressiveDialogShape,
             onDismissRequest = { showRestartSystemUiDialog = false },
             title = { Text(text = stringResource(id = R.string.notice_restart_systemui)) },
             text = { Text(text = stringResource(id = R.string.notice_restart_confirm)) },
             confirmButton = {
-                TextButton(
+                ExpressiveTextButton(
                     onClick = {
                         showRestartSystemUiDialog = false
                         scope.launch {
@@ -140,7 +146,7 @@ private fun AppBarMoreMenu() {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showRestartSystemUiDialog = false }) {
+                ExpressiveTextButton(onClick = { showRestartSystemUiDialog = false }) {
                     Text(text = stringResource(id = android.R.string.cancel))
                 }
             },
@@ -201,7 +207,7 @@ private fun rebootHmsCore(context: Context) {
 @Composable
 private fun Loading() {
     Box(modifier = Modifier.fillMaxSize()) {
-        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        ExpressiveLoadingIndicator(modifier = Modifier.align(Alignment.Center))
     }
 }
 
@@ -215,6 +221,7 @@ private fun HmsCoreTips(tips: String, reason: HomeViewModel.Reason) {
                 .padding(all = 16.dp)
                 .fillMaxWidth()
                 .requiredHeight(80.dp),
+            shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,

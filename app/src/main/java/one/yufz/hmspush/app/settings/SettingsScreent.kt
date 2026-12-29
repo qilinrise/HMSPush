@@ -31,8 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +48,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.airbnb.mvrx.compose.collectAsState
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.app.noticefix.CheckSwitch
 import one.yufz.hmspush.app.noticefix.NoticeFuncRow
 import one.yufz.hmspush.app.noticefix.NoticeGroupCard
@@ -63,6 +65,9 @@ fun SettingsScreen(viewModel: SettingsViewModel = mavericksViewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
                 title = {
                     Text(text = stringResource(id = R.string.menu_settings))
                 }
@@ -254,12 +259,7 @@ fun Preference(title: String, summary: String? = null, icon: ImageVector?, showD
             { Text(text = it) }
         },
         leadingContent = icon?.let {
-            {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                )
-            }
+            { one.yufz.hmspush.app.widget.ExpressiveIconContainer(it) }
         },
         trailingContent = action?.let {
             {
@@ -282,16 +282,17 @@ fun Preference(title: String, summary: String? = null, icon: ImageVector?, showD
 @Composable
 fun HideAppIconConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(id = R.string.hide_app_icon)) },
         text = { Text(text = stringResource(id = R.string.hide_app_icon_desc)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            ExpressiveTextButton(onClick = onConfirm) {
                 Text(text = stringResource(id = R.string.dialog_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            ExpressiveTextButton(onClick = onDismiss) {
                 Text(text = stringResource(id = R.string.dialog_cancel))
             }
         }

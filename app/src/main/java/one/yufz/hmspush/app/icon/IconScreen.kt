@@ -7,6 +7,7 @@
 package one.yufz.hmspush.app.icon
 
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +37,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -61,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import com.airbnb.mvrx.compose.collectAsState
 import de.charlex.compose.HtmlText
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.app.nav.LocalNavigator
 import one.yufz.hmspush.app.widget.LoadingDialog
 import one.yufz.hmspush.app.widget.PillSearchField
@@ -78,6 +81,9 @@ fun IconScreen(iconViewModel: IconViewModel = mavericksViewModel()) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
                 title = {
                     Text(text = stringResource(id = R.string.notification_icons_title))
                 },
@@ -109,7 +115,12 @@ fun IconScreen(iconViewModel: IconViewModel = mavericksViewModel()) {
             ) {
                 items(state.filteredIcons) {
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(vertical = 8.dp)
                     ) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
@@ -205,12 +216,13 @@ fun IconScreen(iconViewModel: IconViewModel = mavericksViewModel()) {
 @Composable
 fun InfoDialog(info: String, onDismissRequest: () -> Unit) {
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismissRequest,
         text = {
             Text(text = info)
         },
         confirmButton = {
-            TextButton(onClick = { onDismissRequest() }) {
+            ExpressiveTextButton(onClick = { onDismissRequest() }) {
                 Text(text = stringResource(id = R.string.dialog_confirm))
             }
         }
@@ -221,6 +233,7 @@ fun InfoDialog(info: String, onDismissRequest: () -> Unit) {
 fun ImportFromUrlDialog(initUrl: String, onConfirm: (String) -> Unit, onDismissRequest: () -> Unit) {
     var textState by remember(initUrl) { mutableStateOf(TextFieldValue(text = initUrl)) }
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismissRequest,
         title = {
             Text(text = stringResource(id = R.string.import_dialog_title))
@@ -242,12 +255,13 @@ fun ImportFromUrlDialog(initUrl: String, onConfirm: (String) -> Unit, onDismissR
                         textState = it
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            ExpressiveTextButton(onClick = {
                 onConfirm(textState.text)
                 onDismissRequest()
             }) {
@@ -255,7 +269,7 @@ fun ImportFromUrlDialog(initUrl: String, onConfirm: (String) -> Unit, onDismissR
             }
         },
         dismissButton = {
-            TextButton(onClick = { onDismissRequest() }) {
+            ExpressiveTextButton(onClick = { onDismissRequest() }) {
                 Text(text = stringResource(id = R.string.dialog_cancel))
             }
         }
