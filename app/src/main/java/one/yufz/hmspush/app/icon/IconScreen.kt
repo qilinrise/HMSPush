@@ -7,12 +7,13 @@
 package one.yufz.hmspush.app.icon
 
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,13 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +37,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -51,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -65,66 +62,66 @@ import androidx.compose.ui.unit.sp
 import com.airbnb.mvrx.compose.collectAsState
 import de.charlex.compose.HtmlText
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.app.nav.LocalNavigator
 import one.yufz.hmspush.app.widget.LoadingDialog
-import one.yufz.hmspush.app.widget.SearchBar
+import one.yufz.hmspush.app.widget.PillSearchField
 import one.yufz.hmspush.app.workaround.mavericksViewModel
 import one.yufz.xposed.set
 
 @Composable
 fun IconScreen(iconViewModel: IconViewModel = mavericksViewModel()) {
-    val navigator = LocalNavigator.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    var searching by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
     val state by iconViewModel.collectAsState()
+
+    val navigator = LocalNavigator.current
 
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
+                title = {
+                    Text(text = stringResource(id = R.string.notification_icons_title))
+                },
                 navigationIcon = {
                     IconButton(onClick = { navigator.goBack() }) {
                         Icon(imageVector = Icons.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                title = {
-                    if (!searching) {
-                        Text(text = stringResource(id = R.string.notification_icon))
-                    }
-                },
-                actions = {
-
-                    if (!searching) {
-                        IconButton(onClick = { searching = true }) {
-                            Icon(imageVector = Icons.Filled.Search, contentDescription = "Search")
-                        }
-                    } else {
-                        SearchBar(
-                            placeholderText = stringResource(id = R.string.menu_search),
-                            onNavigateBack = { searching = false },
-                            onSearchTextChanged = { iconViewModel.filter(it) }
-                        )
-                    }
-
-                    var showMoreMenu by remember { mutableStateOf(false) }
-
-                    IconButton(onClick = { showMoreMenu = true }) {
-                        Icon(imageVector = Icons.Filled.Add, contentDescription = "Add")
-                    }
-
-                    MoreMenu(showMoreMenu, onDismissRequest = { showMoreMenu = false })
-                },
             )
         },
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { paddingValues ->
-        Box {
+        Column(modifier = Modifier.padding(top = paddingValues.calculateTopPadding())) {
+            // Drop-down style search: a permanent centered pill below
+            // the top bar, same as Home.
+            PillSearchField(
+                value = query,
+                onValueChange = {
+                    query = it
+                    iconViewModel.filter(it)
+                },
+                placeholderText = stringResource(id = R.string.menu_search),
+            )
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = paddingValues
+                // Bottom spacing matches the Register page's list:
+                // the system bottom inset plus 12 dp.
+                contentPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding() + 12.dp)
             ) {
                 items(state.filteredIcons) {
                     Row(
-                        Modifier.fillMaxWidth()
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(vertical = 8.dp)
                     ) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Surface(
@@ -194,7 +191,10 @@ fun IconScreen(iconViewModel: IconViewModel = mavericksViewModel()) {
                         IconButton(onClick = { iconViewModel.deleteIcon(it.packageName) }) {
                             Icon(imageVector = Icons.Filled.Close, contentDescription = "Delete")
                         }
-                        Spacer(modifier = Modifier.width(4.dp))
+                        // 32 dp trailing inset, as the rows had it
+                        // before: Sun asked for the delete buttons to
+                        // stay put; only the top bar buttons moved in.
+                        Spacer(modifier = Modifier.width(32.dp))
                     }
                 }
             }
@@ -215,53 +215,15 @@ fun IconScreen(iconViewModel: IconViewModel = mavericksViewModel()) {
 }
 
 @Composable
-fun MoreMenu(showMoreMenu: Boolean, onDismissRequest: () -> Unit) {
-    var showImportDialog by remember { mutableStateOf(false) }
-    val iconViewModel: IconViewModel = mavericksViewModel()
-    val state by iconViewModel.collectAsState()
-    DropdownMenu(expanded = showMoreMenu, onDismissRequest = onDismissRequest, modifier = Modifier.defaultMinSize(minWidth = 160.dp)) {
-        DropdownMenuItem(
-            text = {
-                Text(text = stringResource(id = R.string.import_from_url))
-            },
-            onClick = {
-                showImportDialog = true
-                onDismissRequest()
-            }
-        )
-        DropdownMenuItem(
-            text = {
-                Text(text = stringResource(id = R.string.clear_icons))
-            },
-            onClick = {
-                iconViewModel.clearIcons()
-                onDismissRequest()
-            }
-        )
-    }
-
-    if (showImportDialog) {
-        ImportFromUrlDialog(
-            initUrl = state.customIconUrl,
-            onConfirm = {
-                iconViewModel.fetchIconFromUrl(it)
-            },
-            onDismissRequest = {
-                showImportDialog = false
-            }
-        )
-    }
-}
-
-@Composable
 fun InfoDialog(info: String, onDismissRequest: () -> Unit) {
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismissRequest,
         text = {
             Text(text = info)
         },
         confirmButton = {
-            TextButton(onClick = { onDismissRequest() }) {
+            ExpressiveTextButton(onClick = { onDismissRequest() }) {
                 Text(text = stringResource(id = R.string.dialog_confirm))
             }
         }
@@ -272,6 +234,7 @@ fun InfoDialog(info: String, onDismissRequest: () -> Unit) {
 fun ImportFromUrlDialog(initUrl: String, onConfirm: (String) -> Unit, onDismissRequest: () -> Unit) {
     var textState by remember(initUrl) { mutableStateOf(TextFieldValue(text = initUrl)) }
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismissRequest,
         title = {
             Text(text = stringResource(id = R.string.import_dialog_title))
@@ -293,12 +256,13 @@ fun ImportFromUrlDialog(initUrl: String, onConfirm: (String) -> Unit, onDismissR
                         textState = it
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            ExpressiveTextButton(onClick = {
                 onConfirm(textState.text)
                 onDismissRequest()
             }) {
@@ -306,7 +270,7 @@ fun ImportFromUrlDialog(initUrl: String, onConfirm: (String) -> Unit, onDismissR
             }
         },
         dismissButton = {
-            TextButton(onClick = { onDismissRequest() }) {
+            ExpressiveTextButton(onClick = { onDismissRequest() }) {
                 Text(text = stringResource(id = R.string.dialog_cancel))
             }
         }

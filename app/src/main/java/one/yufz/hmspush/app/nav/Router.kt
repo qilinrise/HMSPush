@@ -16,4 +16,7 @@ sealed interface Router : NavKey {
 
     @Serializable
     data object FakeDevice : Router
+
+    @Serializable
+    data object NoticeCustom : Router
 }

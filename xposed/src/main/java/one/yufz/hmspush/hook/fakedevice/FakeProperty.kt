@@ -3,6 +3,7 @@ package one.yufz.hmspush.hook.fakedevice
 import android.os.Build
 import one.yufz.hmspush.hook.XLog
 import one.yufz.xposed.*
+import java.lang.reflect.Field
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "FakeProperties"
@@ -37,23 +38,23 @@ fun fakeProperty(vararg properties: Pair<String, String>) {
     propertyMap.putAll(properties)
 
     if (propertyMap.containsKey(Property.BRAND.key)) {
-        Build::class.java["BRAND"] = propertyMap[Property.BRAND.key]
+        setBuildField("BRAND", propertyMap[Property.BRAND.key])
     }
 
     if (propertyMap.containsKey(Property.MANUFACTURER.key)) {
-        Build::class.java["MANUFACTURER"] = propertyMap[Property.MANUFACTURER.key]
+        setBuildField("MANUFACTURER", propertyMap[Property.MANUFACTURER.key])
     }
 
     if (propertyMap.containsKey("ro.product.model")) {
-        Build::class.java["MODEL"] = propertyMap["ro.product.model"]
+        setBuildField("MODEL", propertyMap["ro.product.model"])
     }
 
     if (propertyMap.containsKey("ro.build.display.id")) {
-        Build::class.java["DISPLAY"] = propertyMap["ro.build.display.id"]
+        setBuildField("DISPLAY", propertyMap["ro.build.display.id"])
     }
 
     if (propertyMap.containsKey("ro.build.user")) {
-        Build::class.java["USER"] = propertyMap["ro.build.user"]
+        setBuildField("USER", propertyMap["ro.build.user"])
     }
 
     if (hooked.getAndSet(true)) return
@@ -82,6 +83,38 @@ fun fakeProperty(vararg properties: Pair<String, String>) {
                     args[0] = "echo $it"
                 }
             }
+        }
+    }
+}
+
+/**
+ * Build.* are public static final fields: on Android 17 reflective
+ * Field.set throws IllegalAccessException, which used to abort
+ * fakeProperty() before the SystemProperties/Runtime.exec hooks below
+ * were installed. Try reflection first, fall back to Unsafe, and never
+ * throw: a single field failing must not take the rest down with it.
+ */
+private fun setBuildField(name: String, value: String?) {
+    runCatching {
+        Build::class.java[name] = value
+    }.onFailure {
+        runCatching {
+            val field = Build::class.java.getDeclaredField(name)
+            val unsafeClass = Class.forName("sun.misc.Unsafe")
+            val unsafe = unsafeClass.getDeclaredField("theUnsafe")
+                .apply { isAccessible = true }.get(null)
+            val base = unsafeClass.getMethod("staticFieldBase", Field::class.java)
+                .invoke(unsafe, field)
+            val offset = unsafeClass.getMethod("staticFieldOffset", Field::class.java)
+                .invoke(unsafe, field) as Long
+            unsafeClass.getMethod(
+                "putObject",
+                Any::class.java,
+                Long::class.javaPrimitiveType,
+                Any::class.java
+            ).invoke(unsafe, base, offset, value)
+        }.onFailure { e ->
+            XLog.d(TAG, "setBuildField $name failed, continuing: $e")
         }
     }
 }

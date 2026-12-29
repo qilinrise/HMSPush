@@ -39,6 +39,12 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
+// Material 3 Expressive type and shape scales (see Expressive.kt),
+// applied app-wide so every screen shares the same hierarchy.
+private val AppTypography = expressiveTypography()
+
+private val AppShapes = ExpressiveShapes
+
 data class CustomColors(
     val active: Color,
     val grey: Color
@@ -96,6 +102,8 @@ fun AppTheme(
     CompositionLocalProvider(LocalCustomColors provides customColors) {
         MaterialTheme(
             colorScheme = colorScheme,
+            typography = AppTypography,
+            shapes = AppShapes,
             content = content
         )
     }

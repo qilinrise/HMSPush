@@ -14,7 +14,6 @@
 
     <string name="menu_search">搜索</string>
     <string name="menu_settings">设置</string>
-    <string name="open_hms_core_app_info">HMS Core 应用详情</string>
     <string name="reboot_hms_core">重启 HMS Core</string>
     <string name="rebooting_hms_core">正在尝试重启 HMS Core</string>
     <string name="manually_reboot_hms_core">请手动停止 HMS Core</string>
@@ -35,6 +34,7 @@
     <string name="keep_history_message_summary">一些应用，比如 QQ 默认只显示最新一条消息，开启此开关可保留历史消息</string>
 
     <string name="notification_icon">自定义通知图标</string>
+    <string name="notification_icons_title">通知图标</string>
     <string name="tint_notification_icon">通知栏图标染色</string>
     <string name="tint_notification_icon_summary">在某些设备上可能无效果</string>
     <string name="importing">正在导入…</string>
@@ -72,4 +72,47 @@
     </string>
     <string name="hmspush_zygisk_installed">Zygisk</string>
     <string name="hmspush_zygisk_not_install">Zygisk 模块未安装</string>
+    <!-- 通知图标功能（移植自 NoticeFix） -->
+    <string name="nav_home">首页</string>
+    <string name="nav_library">图标库</string>
+    <string name="nav_custom">自定义</string>
+    <string name="nav_register">注册</string>
+    <string name="nav_spoof">伪装</string>
+    <string name="notice_func_custom">自定义图标</string>
+    <string name="notice_func_custom_summary">使用为该应用设置的自定义图标</string>
+    <string name="notice_func_lib">图标库</string>
+    <string name="notice_func_lib_summary">使用图标库中按包名匹配的图标</string>
+    <string name="notice_func_auto">自动修复</string>
+    <string name="notice_func_auto_summary">把不符合灰度规范的图标转为单色图标</string>
+    <string name="notice_skip_grayscale">跳过灰度图标</string>
+    <string name="notice_skip_grayscale_summary">图标已符合灰度规范的通知完全不做处理</string>
+    <string name="notice_restart_systemui">重启系统界面</string>
+    <string name="notice_restart_confirm">现在重启系统界面？状态栏与导航栏会短暂重新加载。</string>
+    <string name="notice_confirm">确定</string>
+    <string name="notice_cancel">取消</string>
+    <string name="notice_restart_sent">已发送重启系统界面命令</string>
+    <string name="notice_restart_failed">重启失败，可能没有 Root 权限</string>
+    <string name="notice_search_hint">按名称或包名搜索</string>
+    <string name="notice_filter_all">全部</string>
+    <string name="notice_filter_user">用户应用</string>
+    <string name="notice_filter_system">系统应用</string>
+    <string name="notice_filter_lib">库已匹配</string>
+    <string name="notice_filter_custom">已自定义</string>
+    <string name="notice_filter_no_handle">不处理</string>
+    <string name="notice_loading_apps">正在加载应用...</string>
+    <string name="notice_status_custom">已自定义</string>
+    <string name="notice_status_lib">库已匹配</string>
+    <string name="notice_status_no_handle">不处理</string>
+    <string name="notice_preview_original">原图标</string>
+    <string name="notice_preview_lib">库图标</string>
+    <string name="notice_preview_custom">自定义</string>
+    <string name="notice_pick_image">选图片</string>
+    <string name="notice_use_lib">用库图标</string>
+    <string name="notice_delete_custom">删除</string>
+    <string name="notice_no_handle">不处理此应用</string>
+    <string name="notice_no_handle_summary">其通知保留原图标（推送通知始终处理）</string>
+    <string name="notice_custom_icon">自定义图标</string>
+    <string name="notice_edit_monochrome">灰度化</string>
+    <string name="notice_edit_invert">反色</string>
+    <string name="notice_edit_rounded">圆角</string>
 </resources>

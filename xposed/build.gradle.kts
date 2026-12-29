@@ -27,6 +27,8 @@ dependencies {
     implementation(project(":xposed-kit"))
     implementation(project(":reflect-kit"))
     implementation(libs.hiddenapibypass)
+    // SystemUI icon-fix hooks still use legacy XposedHelpers directly.
+    compileOnly(libs.xposed.api)
 
     testImplementation(libs.junit)
 }

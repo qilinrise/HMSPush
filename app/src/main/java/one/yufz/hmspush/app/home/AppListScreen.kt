@@ -8,31 +8,34 @@ import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,16 +51,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.airbnb.mvrx.compose.collectAsState
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import one.yufz.hmspush.BuildConfig
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.R
 import one.yufz.hmspush.app.HmsPushClient
-import one.yufz.hmspush.app.fake.FakeDeviceConfig
 import one.yufz.hmspush.app.theme.AppTheme
 import one.yufz.hmspush.app.theme.customColors
 import one.yufz.hmspush.app.workaround.mavericksViewModel
@@ -76,7 +78,13 @@ fun AppListScreen(searchText: String, appListViewModel: AppListViewModel = maver
 @Composable
 private fun AppList(appList: List<AppInfo>, zygiskEnabled: Boolean) {
     val bottomPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
-    LazyColumn(contentPadding = bottomPadding) {
+    LazyColumn(
+        contentPadding = PaddingValues(
+            top = 12.dp,
+            bottom = bottomPadding.calculateBottomPadding() + 12.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         items(
             items = appList,
             key = { it.packageName }
@@ -90,54 +98,59 @@ private fun AppList(appList: List<AppInfo>, zygiskEnabled: Boolean) {
 private fun AppCard(info: AppInfo, zygiskEnabled: Boolean) {
     val drawable by loadAppIcon(LocalContext.current, info.packageName)
     val drawablePainter = rememberDrawablePainter(drawable)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 8.dp, top = 8.dp, end = 4.dp, bottom = 8.dp)
+    // Each app is its own rounded card, matching the grouped-card style.
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+        modifier = Modifier.padding(horizontal = 16.dp),
     ) {
-
-        //Icon
-        Icon(
-            painter = drawablePainter,
-            contentDescription = "icon",
-            tint = Color.Unspecified,
-            modifier = Modifier
-                .size(56.dp)
-                .padding(all = 8.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = {
+            //Icon
+            Icon(
+                painter = drawablePainter,
+                contentDescription = "icon",
+                tint = Color.Unspecified,
+                modifier = Modifier
+                    .size(56.dp)
+                    .padding(all = 8.dp)
+            )
+        },
+        headlineContent = {
             //Title
             Text(
                 text = info.name,
                 color = if (info.registered) MaterialTheme.customColors.active else Color.Unspecified,
-                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        },
+        supportingContent = {
+            Column {
+                //Subtitle — no line limit: long package names wrap
+                // onto the next line instead of being ellipsized,
+                // matching the Spoof and Custom pages.
+                Text(
+                    text = info.packageName,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
 
-            //Subtitle
-            Text(
-                text = info.packageName,
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            //Status
-            AppStatus(info, zygiskEnabled)
+                //Status
+                AppStatus(info, zygiskEnabled)
+            }
+        },
+        trailingContent = {
+            //More
+            var showDropdownMenu by remember { mutableStateOf(false) }
+            IconButton(onClick = { showDropdownMenu = true }) {
+                Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "More")
+                MoreDropdownMenu(showDropdownMenu, info, { showDropdownMenu = false })
+            }
         }
-        Spacer(modifier = Modifier.width(16.dp))
-
-        //More
-        var showDropdownMenu by remember { mutableStateOf(false) }
-        IconButton(onClick = { showDropdownMenu = true }) {
-            Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "More")
-            MoreDropdownMenu(showDropdownMenu, info, zygiskEnabled, { showDropdownMenu = false })
-        }
-
+    )
     }
 }
 
@@ -189,19 +202,24 @@ private fun AppStatus(info: AppInfo, zygiskEnabled: Boolean) {
     Text(
         text = builder.toString(),
         color = if (info.registered) MaterialTheme.customColors.active else Color.Unspecified,
-        fontSize = 13.sp,
+        style = MaterialTheme.typography.bodySmall,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
 }
 
 @Composable
-private fun MoreDropdownMenu(expanded: Boolean, info: AppInfo, zygiskEnabled: Boolean, onDismissRequest: () -> Unit) {
+private fun MoreDropdownMenu(expanded: Boolean, info: AppInfo, onDismissRequest: () -> Unit) {
     val context = LocalContext.current
 
     var showUnregisterDialog by remember { mutableStateOf(false) }
 
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, modifier = Modifier.requiredWidth(160.dp)) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier.requiredWidth(160.dp),
+        shape = RoundedCornerShape(20.dp),
+    ) {
         //Launch
         DropdownMenuItem(
             text = {
@@ -243,33 +261,6 @@ private fun MoreDropdownMenu(expanded: Boolean, info: AppInfo, zygiskEnabled: Bo
             }
         )
 
-        if (zygiskEnabled) {
-            if (info.useZygiskFake) {
-                DropdownMenuItem(
-                    text = {
-                        Text(text = stringResource(R.string.menu_disable_zygisk_fake))
-                    },
-                    onClick = {
-                        onDismissRequest()
-                        GlobalScope.launch {
-                            FakeDeviceConfig.deleteConfig(info.packageName)
-                        }
-                    }
-                )
-            } else {
-                DropdownMenuItem(
-                    text = {
-                        Text(text = stringResource(R.string.menu_enable_zygisk_fake))
-                    },
-                    onClick = {
-                        onDismissRequest()
-                        GlobalScope.launch {
-                            FakeDeviceConfig.update(info.packageName, emptyList())
-                        }
-                    }
-                )
-            }
-        }
         //Unregister
         if (info.registered) {
             DropdownMenuItem(
@@ -299,12 +290,13 @@ private fun MoreDropdownMenu(expanded: Boolean, info: AppInfo, zygiskEnabled: Bo
 @Composable
 private fun UnregisterDialog(info: AppInfo, onDismissRequest: () -> Unit, viewModel: AppListViewModel = mavericksViewModel()) {
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismissRequest,
         title = {
             Text(text = stringResource(id = R.string.dialog_confirm_unregister))
         },
         confirmButton = {
-            TextButton(
+            ExpressiveTextButton(
                 onClick = {
                     viewModel.unregisterPush(info.packageName)
                     onDismissRequest()
@@ -314,7 +306,7 @@ private fun UnregisterDialog(info: AppInfo, onDismissRequest: () -> Unit, viewMo
             }
         },
         dismissButton = {
-            TextButton(
+            ExpressiveTextButton(
                 onClick = {
                     onDismissRequest()
                 }

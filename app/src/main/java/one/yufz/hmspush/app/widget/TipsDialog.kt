@@ -7,7 +7,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -19,6 +18,7 @@ import one.yufz.hmspush.R
 @Composable
 fun TipsDialog(zygiskEnabled: Boolean, onDismissRequest: () -> Unit) {
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismissRequest,
         title = {
             Text(if (zygiskEnabled) stringResource(R.string.hmspush_zygisk_installed) else stringResource(R.string.hmspush_zygisk_not_install))
@@ -36,7 +36,7 @@ fun TipsDialog(zygiskEnabled: Boolean, onDismissRequest: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismissRequest) {
+            ExpressiveTextButton(onClick = onDismissRequest) {
                 Text(text = stringResource(id = R.string.dialog_confirm))
             }
         }

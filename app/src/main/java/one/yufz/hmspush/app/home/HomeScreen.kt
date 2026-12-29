@@ -10,6 +10,7 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,10 +18,10 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,51 +32,52 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.airbnb.mvrx.compose.collectAsState
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.widget.ExpressiveLoadingIndicator
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.app.HmsPushClient
-import one.yufz.hmspush.app.nav.LocalNavigator
-import one.yufz.hmspush.app.nav.Router
 import one.yufz.hmspush.app.widget.LifecycleAware
-import one.yufz.hmspush.app.widget.SearchBar
+import one.yufz.hmspush.app.widget.PillSearchField
 import one.yufz.hmspush.app.workaround.mavericksViewModel
 import one.yufz.hmspush.common.HMS_PACKAGE_NAME
 import one.yufz.hmspush.common.HmsCoreUtil
 
 @Composable
 fun HomeScreen(homeViewModel: HomeViewModel = mavericksViewModel()) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val state by homeViewModel.collectAsState()
 
     Scaffold(
         topBar = {
-            AppBar(
-                scrollBehavior,
-                withSearch = state.usable,
-                searching = state.searching,
-                searchText = state.searchText,
-                requestSearching = { homeViewModel.setSearching(it) },
-                onSearchTextChanged = { homeViewModel.setSearchText(it) }
-            )
+            AppBar()
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { padding ->
-        Box(modifier = Modifier.padding(top = padding.calculateTopPadding())) {
+        Column(modifier = Modifier.padding(top = padding.calculateTopPadding())) {
             LifecycleAware(onResume = { homeViewModel.checkHmsCore() }) {
                 if (state.usable) {
+                    // Drop-down style search: a permanent centered pill
+                    // below the top bar.
+                    PillSearchField(
+                        value = state.searchText,
+                        onValueChange = { homeViewModel.setSearchText(it) },
+                        placeholderText = stringResource(id = R.string.menu_search),
+                    )
                     AppListScreen(state.searchText)
                 } else if (state.reason == HomeViewModel.Reason.Checking) {
                     Loading()
@@ -88,47 +90,69 @@ fun HomeScreen(homeViewModel: HomeViewModel = mavericksViewModel()) {
 }
 
 @Composable
-private fun AppBar(
-    scrollBehavior: TopAppBarScrollBehavior,
-    withSearch: Boolean,
-    searching: Boolean,
-    searchText: String,
-    requestSearching: (Boolean) -> Unit,
-    onSearchTextChanged: (String) -> Unit
-) {
+private fun AppBar() {
+    // No scroll behaviour: like the Custom page, the top bar keeps
+    // its colour while the list scrolls under it.
     TopAppBar(
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.background,
+        ),
         title = {
-            if (!searching) {
-                Text(text = stringResource(id = R.string.app_name))
-            }
+            Text(text = stringResource(id = R.string.app_name))
         },
-        scrollBehavior = scrollBehavior,
         actions = {
-            //Search
-            if (withSearch) {
-                if (!searching) {
-                    IconButton(onClick = { requestSearching(true) }) {
-                        Icon(imageVector = Icons.Filled.Search, contentDescription = "Search")
-                    }
-                } else {
-                    SearchBar(
-                        searchText = searchText,
-                        placeholderText = stringResource(id = R.string.menu_search),
-                        onNavigateBack = { requestSearching(false) },
-                        onSearchTextChanged = onSearchTextChanged
-                    )
-                }
+            // Mirror the title's inset: the title text starts 16 dp
+            // from the left edge, so this button gets 4 dp of end
+            // padding, which puts the icon's right edge 16 dp from
+            // the right edge (48 dp button, icon centered).
+            Box(modifier = Modifier.padding(end = 4.dp)) {
+                AppBarMoreMenu()
             }
-            //More
-            AppBarMoreMenu(withSearch)
         }
     )
 }
 
 @Composable
-private fun AppBarMoreMenu(usable: Boolean) {
+private fun AppBarMoreMenu() {
     //More
     var openMoreMenu by remember { mutableStateOf(false) }
+    var showRestartSystemUiDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    if (showRestartSystemUiDialog) {
+        AlertDialog(
+            shape = ExpressiveDialogShape,
+            onDismissRequest = { showRestartSystemUiDialog = false },
+            title = { Text(text = stringResource(id = R.string.notice_restart_systemui)) },
+            text = { Text(text = stringResource(id = R.string.notice_restart_confirm)) },
+            confirmButton = {
+                ExpressiveTextButton(
+                    onClick = {
+                        showRestartSystemUiDialog = false
+                        scope.launch {
+                            val sent = withContext(Dispatchers.IO) {
+                                one.yufz.hmspush.app.noticefix.RootActions.restartSystemUI()
+                            }
+                            Toast.makeText(
+                                context,
+                                if (sent) R.string.notice_restart_sent else R.string.notice_restart_failed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(id = android.R.string.ok))
+                }
+            },
+            dismissButton = {
+                ExpressiveTextButton(onClick = { showRestartSystemUiDialog = false }) {
+                    Text(text = stringResource(id = android.R.string.cancel))
+                }
+            },
+        )
+    }
 
     IconButton(onClick = { openMoreMenu = true }) {
         Icon(imageVector = Icons.Filled.MoreVert, contentDescription = "More")
@@ -136,38 +160,9 @@ private fun AppBarMoreMenu(usable: Boolean) {
             DropdownMenu(
                 expanded = openMoreMenu,
                 onDismissRequest = { openMoreMenu = false },
-                modifier = Modifier.requiredWidth(160.dp)
+                modifier = Modifier.requiredWidth(160.dp),
+                shape = RoundedCornerShape(20.dp),
             ) {
-                val navigator = LocalNavigator.current
-                DropdownMenuItem(
-                    text = {
-                        Text(text = stringResource(id = R.string.menu_settings))
-                    },
-                    onClick = {
-                        navigator.navigate(Router.Settings)
-                        openMoreMenu = false
-                    },
-                    enabled = usable
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(text = stringResource(id = R.string.fake_device))
-                    },
-                    onClick = {
-                        navigator.navigate(Router.FakeDevice)
-                        openMoreMenu = false
-                    }
-                )
-                val context = LocalContext.current
-                DropdownMenuItem(
-                    text = {
-                        Text(text = stringResource(id = R.string.open_hms_core_app_info))
-                    },
-                    onClick = {
-                        Util.launchAppInfo(context, HMS_PACKAGE_NAME)
-                        openMoreMenu = false
-                    }
-                )
                 DropdownMenuItem(
                     text = {
                         Text(text = stringResource(id = R.string.reboot_hms_core))
@@ -177,10 +172,20 @@ private fun AppBarMoreMenu(usable: Boolean) {
                         openMoreMenu = false
                     }
                 )
+                DropdownMenuItem(
+                    text = {
+                        Text(text = stringResource(id = R.string.notice_restart_systemui))
+                    },
+                    onClick = {
+                        openMoreMenu = false
+                        showRestartSystemUiDialog = true
+                    }
+                )
             }
         }
     }
 }
+
 
 private fun rebootHmsCore(context: Context) {
     if (HmsPushClient.killHmsCore()) {
@@ -194,7 +199,7 @@ private fun rebootHmsCore(context: Context) {
 @Composable
 private fun Loading() {
     Box(modifier = Modifier.fillMaxSize()) {
-        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        ExpressiveLoadingIndicator(modifier = Modifier.align(Alignment.Center))
     }
 }
 
@@ -208,6 +213,7 @@ private fun HmsCoreTips(tips: String, reason: HomeViewModel.Reason) {
                 .padding(all = 16.dp)
                 .fillMaxWidth()
                 .requiredHeight(80.dp),
+            shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer,

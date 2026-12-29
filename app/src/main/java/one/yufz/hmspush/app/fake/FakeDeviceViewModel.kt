@@ -27,6 +27,9 @@ data class FakeDeviceState(
             configList.filter { it.name.contains(filterKeywords, true) || it.packageName.contains(filterKeywords, true) }
 }
 
+private val APP_CONFIG_ORDER: Comparator<AppConfig> =
+    compareByDescending<AppConfig> { it.enabled }.thenBy { it.packageName }
+
 class FakeDeviceViewModel(initialState: FakeDeviceState) : MavericksViewModel<FakeDeviceState>(initialState) {
     companion object {
         private const val TAG = "FakeDeviceViewModel"
@@ -50,12 +53,17 @@ class FakeDeviceViewModel(initialState: FakeDeviceState) : MavericksViewModel<Fa
             .flowOn(Dispatchers.IO)
             .onEach { list ->
                 setState {
-                    val appConfigs = if (configList.isNotEmpty()) {
-                        mergeConfigList(configList, list)
-                    } else {
-                        list.sortedByDescending { it.enabled }
-                    }
-                    copy(configList = appConfigs)
+                    // One total order, applied on every update:
+                    // enabled apps first, package name alphabetical
+                    // within each group — exactly the order a fresh
+                    // load produces, so toggling a switch moves its
+                    // row to its alphabetical place in the other
+                    // group right away instead of appending it at
+                    // the group's end until a restart.
+                    copy(
+                        configList = mergeConfigList(configList, list)
+                            .sortedWith(APP_CONFIG_ORDER)
+                    )
                 }
             }
             .launchIn(viewModelScope)
@@ -94,14 +102,41 @@ class FakeDeviceViewModel(initialState: FakeDeviceState) : MavericksViewModel<Fa
     }
 
     fun update(appConfig: AppConfig) {
+        // Optimistic reorder: move the row into its new group in
+        // the local state right away, for both directions, using
+        // the same total order as the flow merge (which confirms
+        // the identical order when its emission arrives).
+        setState {
+            copy(
+                configList = configList
+                    .map { if (it.packageName == appConfig.packageName) appConfig else it }
+                    .sortedWith(APP_CONFIG_ORDER)
+            )
+        }
         viewModelScope.launch {
             val result = if (appConfig.enabled) {
                 fakeDeviceConfig.update(appConfig.packageName, emptyList())
             } else {
                 fakeDeviceConfig.deleteConfig(appConfig.packageName)
             }
-            result.onFailure {
-                setState { copy(error = it) }
+            result.onFailure { cause ->
+                // The write did not land: put the row back into
+                // its previous group instead of leaving the list
+                // showing a state the config file does not have.
+                setState {
+                    copy(
+                        configList = configList
+                            .map {
+                                if (it.packageName == appConfig.packageName) {
+                                    it.copy(enabled = !appConfig.enabled)
+                                } else {
+                                    it
+                                }
+                            }
+                            .sortedWith(APP_CONFIG_ORDER),
+                        error = cause,
+                    )
+                }
             }
         }
     }

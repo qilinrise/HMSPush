@@ -45,8 +45,10 @@ class HookEntryDispatcherTest {
     }
 
     @Test
-    fun ignoresSystemUi() {
-        assertEquals(Route.IGNORE, route("com.android.systemui"))
+    fun systemUiUsesIconFixHook() {
+        assertEquals(Route.SYSTEM_UI, route("com.android.systemui"))
+        // SystemUI runs as the system UID; the icon fix must still install.
+        assertEquals(Route.SYSTEM_UI, route("com.android.systemui", uid = 1000))
     }
 
     @Test
