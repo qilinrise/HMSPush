@@ -1,15 +1,17 @@
 package one.yufz.hmspush.hook.systemui
 
-import android.app.AndroidAppHelper
 import android.app.Notification
 import android.content.pm.ApplicationInfo
 import android.service.notification.StatusBarNotification
 import android.widget.RemoteViews
-import de.robv.android.xposed.XposedHelpers
 import one.yufz.hmspush.hook.XLog
 import one.yufz.reflectkit.getOrNull
+import one.yufz.xposed.callMethod
+import one.yufz.xposed.findClassIfExists
+import one.yufz.xposed.findMethodsByExactParameters
 import one.yufz.xposed.hook
 import one.yufz.xposed.hookAllMethods
+import one.yufz.xposedkit.currentApplication
 import java.lang.reflect.Method
 
 /**
@@ -25,8 +27,7 @@ import java.lang.reflect.Method
  *   this call, from the same SBN instance.
  *
  * Running the fix twice for one notification is harmless: custom and
- * library application are idempotent, and the automatic conversion
- * leaves an already-grayscale (e.g. just replaced) icon alone.
+ * library application are idempotent.
  *
  * Replacing the small icon is only half of the job: Android renders
  * small icons as tinted silhouettes (an SRC_ATOP filter in the shade
@@ -171,16 +172,16 @@ class HookSystemUI {
      */
     private fun hookIconManagerTag(classLoader: ClassLoader) {
         try {
-            val iconManager = XposedHelpers.findClassIfExists(
+            val iconManager = findClassIfExists(
                 "com.android.systemui.statusbar.notification.icon.IconManager",
                 classLoader,
             )
-            val entryClass = XposedHelpers.findClassIfExists(ENTRY_CLASS, classLoader)
-            val statusBarIcon = XposedHelpers.findClassIfExists(
+            val entryClass = findClassIfExists(ENTRY_CLASS, classLoader)
+            val statusBarIcon = findClassIfExists(
                 "com.android.systemui.statusbar.StatusBarIcon",
                 classLoader,
             )
-            val iconViewClass = XposedHelpers.findClassIfExists(
+            val iconViewClass = findClassIfExists(
                 "com.android.systemui.statusbar.StatusBarIconView",
                 classLoader,
             )
@@ -190,8 +191,8 @@ class HookSystemUI {
                 XLog.d(TAG, "IconManager classes not found, status bar coloured display unavailable on this ROM")
                 return
             }
-            val methods = XposedHelpers.findMethodsByExactParameters(
-                iconManager, Void.TYPE, entryClass, statusBarIcon, iconViewClass,
+            val methods = iconManager.findMethodsByExactParameters(
+                Void.TYPE, entryClass, statusBarIcon, iconViewClass,
             ).filter { it.name == "setIcon" }
             if (methods.isEmpty()) {
                 XLog.d(TAG, "IconManager.setIcon not found, status bar coloured display unavailable on this ROM")
@@ -205,8 +206,8 @@ class HookSystemUI {
                             val iconView = args.getOrNull(2) as? android.view.View
                                 ?: return@doAfter
                             val sbn = runCatching {
-                                XposedHelpers.getObjectField(entry, "sbn")
-                            }.getOrNull() as? StatusBarNotification
+                                entry.getOrNull<StatusBarNotification>("sbn")
+                            }.getOrNull()
                             if (NotificationIconFixer.isColoredDisplay(sbn?.packageName)) {
                                 val tagId = preLTagId(iconView)
                                 if (tagId != 0) {
@@ -246,7 +247,7 @@ class HookSystemUI {
     private fun leftIconId(): Int {
         cachedLeftIconId?.let { return it }
         val id = runCatching {
-            AndroidAppHelper.currentApplication()?.resources
+            runCatching { currentApplication() }.getOrNull()?.resources
                 ?.getIdentifier("left_icon", "id", "com.android.systemui") ?: 0
         }.getOrDefault(0)
         cachedLeftIconId = id
@@ -262,9 +263,9 @@ class HookSystemUI {
     private fun realPackageName(builder: Any?, contentView: RemoteViews?): String? {
         if (builder != null) {
             val notification = runCatching {
-                XposedHelpers.getObjectField(builder, "mN")
+                builder.getOrNull<Notification>("mN")
             }.getOrNull() ?: runCatching {
-                XposedHelpers.getObjectField(builder, "mNotification")
+                builder.getOrNull<Notification>("mNotification")
             }.getOrNull()
             if (notification is Notification) {
                 val extras = notification.extras
@@ -281,7 +282,7 @@ class HookSystemUI {
         }
         if (contentView != null) {
             val rvPackage = runCatching {
-                XposedHelpers.callMethod(contentView, "getPackage") as? String
+                contentView.callMethod("getPackage") as? String
             }.getOrNull()
             if (!rvPackage.isNullOrEmpty() && rvPackage != "com.android.systemui") {
                 return rvPackage
@@ -292,7 +293,7 @@ class HookSystemUI {
 
     private fun hookNotificationListener(classLoader: ClassLoader) {
         try {
-            val listener = XposedHelpers.findClassIfExists(
+            val listener = findClassIfExists(
                 "com.android.systemui.statusbar.NotificationListener",
                 classLoader,
             )
@@ -303,7 +304,7 @@ class HookSystemUI {
             listener.hookAllMethods("onNotificationPosted") {
                 doBefore {
                     try {
-                        val context = AndroidAppHelper.currentApplication()
+                        val context = runCatching { currentApplication() }.getOrNull()
                         val sbn = args.firstOrNull { it is StatusBarNotification }
                             as? StatusBarNotification
                         if (context != null && sbn != null) {
@@ -322,14 +323,14 @@ class HookSystemUI {
 
     private fun hookRowBinder(classLoader: ClassLoader) {
         val rowBinder = ROW_BINDER_CLASSES.firstNotNullOfOrNull {
-            XposedHelpers.findClassIfExists(it, classLoader)
+            findClassIfExists(it, classLoader)
         }
         if (rowBinder == null) {
             XLog.d(TAG, "NotificationRowBinderImpl not found, inflateViews hook unavailable on this ROM")
             return
         }
 
-        val entryClass = XposedHelpers.findClassIfExists(ENTRY_CLASS, classLoader)
+        val entryClass = findClassIfExists(ENTRY_CLASS, classLoader)
         if (entryClass == null) {
             XLog.d(TAG, "NotificationEntry not found, inflateViews hook unavailable on this ROM")
             return
@@ -356,7 +357,7 @@ class HookSystemUI {
 
     private fun handleInflateViews(args: Array<Any?>, entryClass: Class<*>) {
         try {
-            val context = AndroidAppHelper.currentApplication()
+            val context = runCatching { currentApplication() }.getOrNull()
             if (context == null) {
                 XLog.d(TAG, "inflateViews: no application context yet, skipping")
                 return
@@ -380,7 +381,7 @@ class HookSystemUI {
     private fun extractSbn(entry: Any): StatusBarNotification? {
         // Newer SystemUI exposes getSbn(); older versions keep the field.
         runCatching {
-            val sbn = XposedHelpers.callMethod(entry, "getSbn")
+            val sbn = entry.callMethod("getSbn")
             if (sbn is StatusBarNotification) return sbn
         }
         return runCatching { entry.getOrNull<StatusBarNotification>("mSbn") }.getOrNull()

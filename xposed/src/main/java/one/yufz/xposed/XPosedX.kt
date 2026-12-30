@@ -53,6 +53,10 @@ fun ClassLoader.findClass(className: String): Class<*> = reflectFindClass(classN
 fun findClass(className: String, classLoader: ClassLoader?): Class<*> =
     Reflectors[classLoader].findClass(className)
 
+/** Like [findClass] but returns null instead of throwing when absent. */
+fun findClassIfExists(className: String, classLoader: ClassLoader?): Class<*>? =
+    runCatching { findClass(className, classLoader) }.getOrNull()
+
 fun Class<*>.findMethodExact(methodName: String, vararg parameterTypes: Class<*>): Method =
     Reflectors[classLoader].findDeclaredMethod(this, methodName, *parameterTypes)
 

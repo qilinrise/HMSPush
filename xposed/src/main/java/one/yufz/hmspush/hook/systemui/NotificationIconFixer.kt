@@ -6,7 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.service.notification.StatusBarNotification
-import de.robv.android.xposed.XposedHelpers
+import one.yufz.reflectkit.setField
 import one.yufz.hmspush.common.IconData.Companion.scaleForNotification
 import one.yufz.hmspush.hook.XLog
 import java.util.concurrent.ConcurrentHashMap
@@ -180,7 +180,7 @@ object NotificationIconFixer {
     }
 
     private fun setSmallIcon(notification: Notification, icon: Icon) {
-        XposedHelpers.setObjectField(notification, "mSmallIcon", icon)
+        notification.setField("mSmallIcon", icon)
     }
 
 }
