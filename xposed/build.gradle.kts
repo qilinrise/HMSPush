@@ -24,6 +24,9 @@ android {
 
 dependencies {
     implementation(project(":common"))
-    compileOnly(libs.xposed.api)
+    implementation(project(":xposed-kit"))
+    implementation(project(":reflect-kit"))
     implementation(libs.hiddenapibypass)
+
+    testImplementation(libs.junit)
 }

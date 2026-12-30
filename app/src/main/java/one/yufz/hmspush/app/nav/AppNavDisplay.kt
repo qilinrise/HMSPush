@@ -1,6 +1,5 @@
 package one.yufz.hmspush.app.nav
 
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -12,8 +11,8 @@ import androidx.compose.material.icons.filled.Brush
 
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,6 +26,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.NavDisplayTransitionEffects
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.theme.ExpressiveMotion
 import one.yufz.hmspush.app.fake.FakeDeviceScreen
 import one.yufz.hmspush.app.home.HomeScreen
 import one.yufz.hmspush.app.icon.IconScreen
@@ -93,16 +93,16 @@ fun AppNavDisplay(
                 // and the effects below turn the corner clip and dim
                 // off entirely.
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(200)) togetherWith
-                        fadeOut(animationSpec = tween(200))
+                    fadeIn(animationSpec = ExpressiveMotion.slowEffects()) togetherWith
+                        fadeOut(animationSpec = ExpressiveMotion.slowEffects())
                 },
                 popTransitionSpec = {
-                    fadeIn(animationSpec = tween(200)) togetherWith
-                        fadeOut(animationSpec = tween(200))
+                    fadeIn(animationSpec = ExpressiveMotion.slowEffects()) togetherWith
+                        fadeOut(animationSpec = ExpressiveMotion.slowEffects())
                 },
                 predictivePopTransitionSpec = { _ ->
-                    fadeIn(animationSpec = tween(200)) togetherWith
-                        fadeOut(animationSpec = tween(200))
+                    fadeIn(animationSpec = ExpressiveMotion.slowEffects()) togetherWith
+                        fadeOut(animationSpec = ExpressiveMotion.slowEffects())
                 },
                 transitionEffects = NavDisplayTransitionEffects(
                     enableCornerClip = false,
@@ -112,9 +112,11 @@ fun AppNavDisplay(
                 ),
             )
 
-            NavigationBar {
+            // M3 Expressive short navigation bar: same four tabs,
+            // same order, pill indicator on the selected item.
+            ShortNavigationBar {
                 bottomTabs.forEach { tab ->
-                    NavigationBarItem(
+                    ShortNavigationBarItem(
                         selected = navigationState.topLevelRoute == tab.route,
                         onClick = { navigator.navigate(tab.route) },
                         icon = {

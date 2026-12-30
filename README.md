@@ -24,6 +24,7 @@ HMS Core 是华为提供的一套服务，其中包含了推送功能，可以�
 　　
 ### 注意：
 - 在 LSPosed 中额外勾选「SystemUI」作用域并重启 SystemUI 后，通知图标功能会对所有应用的通知生效（不再限于 HMS 推送的通知）：在「设置」中可调整「自定义图标 → 图标库 → 自动修复」的策略顺序与开关，在底部「自定义」页可为单个应用设置自定义图标或标记不处理；图标库与 HMS 推送共用同一套订阅图标（底部「图标库」页管理）；「始终处理推送消息」让被标记不处理的应用仍处理其推送通知；首页菜单中可重启系统界面使配置立即生效
+- 框架兼容性：支持仅提供 Legacy Xposed API 82 的框架（如 LSPatch）和 Modern libxposed API 102+ 框架（如 Vector 2.2+、LSPosed 2.2+）。不支持 libxposed API 100/101（如 LSPosed 1.9.2、Vector 1.10–2.1）。
 
 - 并不是所有应用都支持 HMS 推送，目前测试已支持大部分应用，比如 QQ、抖音、知乎、酷安等，闲鱼、淘宝、饿了么等 v0.0.13 起已支持
 
@@ -38,10 +39,12 @@ HMS Core 是华为提供的一套服务，其中包含了推送功能，可以�
 ### 鸣谢
 包括但不限于：
 - [LSPosed](https://github.com/LSPosed/LSPosed) XPosed 框架
-- [XposedBridge](https://github.com/rovo89/XposedBridge) Xposed framework APIs
+- [XposedBridge](https://github.com/rovo89/XposedBridge) legacy Xposed framework APIs
+- [libxposed API](https://github.com/libxposed/api) modern Xposed framework APIs
 - [LSPatch](https://github.com/LSPosed/LSPatch) 免 Root Xposed 框架
 - [AndroidNotifyIconAdapt](https://github.com/fankes/AndroidNotifyIconAdapt) 图标库
 - [NoticeFix](https://github.com/xudazhu1/NoticeFix) 图标库、自定义图标、「始终处理推送消息」、自动单色修复与重启系统界面等功能的参考来源；这些功能为参考其行为与数据结构的独立重新实现，未使用其代码与资源（NoticeFix 为 AGPL-3.0，本项目为 GPL-3.0）
+- [Android Notification Icon Project (ANIP)](https://github.com/BetterAndroid/android-notification-icon-project) 图标库
 
 ### 反馈
 [Github Issues](https://github.com/fei-ke/HMSPush/issues)、[Telegram Group](https://t.me/HMSPush)、[Email](mailto:hmspush@yufz.one)

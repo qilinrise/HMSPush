@@ -1,6 +1,7 @@
 package one.yufz.hmspush.app.widget
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,7 +54,7 @@ fun PillSearchField(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(52.dp),
+            .height(56.dp),
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colorScheme.onSurface),
         cursorBrush = SolidColor(colorScheme.primary),
@@ -64,6 +65,11 @@ fun PillSearchField(
                     .fillMaxSize()
                     .clip(RoundedCornerShape(percent = 50))
                     .background(colorScheme.surfaceContainerHigh)
+                    .border(
+                        width = 1.dp,
+                        color = colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(percent = 50),
+                    )
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

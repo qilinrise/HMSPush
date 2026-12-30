@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +22,7 @@ fun LoadingDialog(onDismissRequest: () -> Unit, text: String? = null) {
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         Surface(
-            shape = AlertDialogDefaults.shape,
+            shape = ExpressiveDialogShape,
             color = AlertDialogDefaults.containerColor,
             tonalElevation = AlertDialogDefaults.TonalElevation,
         ) {
@@ -33,7 +32,7 @@ fun LoadingDialog(onDismissRequest: () -> Unit, text: String? = null) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                CircularProgressIndicator()
+                ExpressiveLoadingIndicator()
                 text?.let {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = text, color = AlertDialogDefaults.textContentColor)

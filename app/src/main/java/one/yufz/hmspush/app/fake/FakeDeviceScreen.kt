@@ -6,7 +6,6 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.selection.toggleable
@@ -41,8 +40,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -73,6 +72,8 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.app.widget.PillSearchField
 import one.yufz.hmspush.app.widget.TipsDialog
 import one.yufz.hmspush.app.workaround.mavericksViewModel
@@ -83,6 +84,7 @@ fun FakeDeviceScreen(viewModel: FakeDeviceViewModel = mavericksViewModel()) {
 
     if (state.error != null) {
         AlertDialog(
+            shape = ExpressiveDialogShape,
             onDismissRequest = { viewModel.onErrorShown() },
             title = { Text(text = "Error") },
             text = {
@@ -92,7 +94,7 @@ fun FakeDeviceScreen(viewModel: FakeDeviceViewModel = mavericksViewModel()) {
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.onErrorShown() }) {
+                ExpressiveTextButton(onClick = { viewModel.onErrorShown() }) {
                     Text(text = stringResource(id = R.string.dialog_confirm))
                 }
             }
@@ -107,6 +109,10 @@ fun FakeDeviceScreen(viewModel: FakeDeviceViewModel = mavericksViewModel()) {
             // No scroll behaviour: like the Custom page, the top bar
             // keeps its colour while the list scrolls under it.
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text = stringResource(id = R.string.fake_device))
@@ -175,7 +181,7 @@ fun FakeDeviceScreen(viewModel: FakeDeviceViewModel = mavericksViewModel()) {
 @Composable
 private fun Tips(zygiskEnabled: Boolean, requestShowTips: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(percent = 50),
         color = if (zygiskEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
         contentColor = if (zygiskEnabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer,
         modifier = Modifier.clickable {
@@ -185,7 +191,7 @@ private fun Tips(zygiskEnabled: Boolean, requestShowTips: () -> Unit) {
         Text(
             text = if (zygiskEnabled) stringResource(R.string.hmspush_zygisk_installed) else stringResource(R.string.hmspush_zygisk_not_install),
             style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }
 }
@@ -196,7 +202,7 @@ private fun AppCard(config: AppConfig, onCheckedChange: (checked: Boolean) -> Un
     val drawablePainter = rememberDrawablePainter(drawable)
     // Same per-app rounded card as Home's app list.
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
@@ -290,7 +296,7 @@ private fun loadAppIcon(context: Context, packageName: String): MutableState<Dra
 private fun SpoofSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val fraction by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = one.yufz.hmspush.app.theme.ExpressiveMotion.fastSpatial(),
         label = "spoofSwitch",
     )
     val switchColors = SwitchDefaults.colors()
@@ -303,7 +309,8 @@ private fun SpoofSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
                 onValueChange = onCheckedChange,
             )
             .drawBehind {
-                val f = fraction
+                // Clamp: the expressive spring overshoots past 1.
+                val f = fraction.coerceIn(0f, 1f)
                 val corner = CornerRadius(size.height / 2f)
                 drawRoundRect(
                     color = lerp(

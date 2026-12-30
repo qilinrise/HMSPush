@@ -3,6 +3,11 @@ package one.yufz.hmspush.app.noticefix
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,8 +52,8 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,6 +70,9 @@ import androidx.compose.ui.unit.dp
 import com.airbnb.mvrx.compose.collectAsState
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import one.yufz.hmspush.R
+import one.yufz.hmspush.app.widget.ExpressiveLoadingIndicator
+import one.yufz.hmspush.app.widget.ExpressiveDialogShape
+import one.yufz.hmspush.app.widget.ExpressiveTextButton
 import one.yufz.hmspush.app.icon.IconViewModel
 import one.yufz.hmspush.app.icon.ImportFromUrlDialog
 import one.yufz.hmspush.app.icon.InfoDialog
@@ -138,6 +146,10 @@ fun NoticeCustomScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
                 title = { Text(text = stringResource(id = R.string.nav_custom)) },
                 actions = {
                     // Mirror the home top bar's inset so the icon's
@@ -173,31 +185,37 @@ fun NoticeCustomScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
+                    shape = RoundedCornerShape(percent = 50),
                     selected = filter == CustomFilter.ALL,
                     onClick = { filter = CustomFilter.ALL },
                     label = { Text(text = stringResource(id = R.string.notice_filter_all)) },
                 )
                 FilterChip(
+                    shape = RoundedCornerShape(percent = 50),
                     selected = filter == CustomFilter.USER,
                     onClick = { filter = CustomFilter.USER },
                     label = { Text(text = stringResource(id = R.string.notice_filter_user)) },
                 )
                 FilterChip(
+                    shape = RoundedCornerShape(percent = 50),
                     selected = filter == CustomFilter.SYSTEM,
                     onClick = { filter = CustomFilter.SYSTEM },
                     label = { Text(text = stringResource(id = R.string.notice_filter_system)) },
                 )
                 FilterChip(
+                    shape = RoundedCornerShape(percent = 50),
                     selected = filter == CustomFilter.LIB,
                     onClick = { filter = CustomFilter.LIB },
                     label = { Text(text = stringResource(id = R.string.notice_filter_lib)) },
                 )
                 FilterChip(
+                    shape = RoundedCornerShape(percent = 50),
                     selected = filter == CustomFilter.CUSTOM,
                     onClick = { filter = CustomFilter.CUSTOM },
                     label = { Text(text = stringResource(id = R.string.notice_filter_custom)) },
                 )
                 FilterChip(
+                    shape = RoundedCornerShape(percent = 50),
                     selected = filter == CustomFilter.NO_HANDLE,
                     onClick = { filter = CustomFilter.NO_HANDLE },
                     label = { Text(text = stringResource(id = R.string.notice_filter_no_handle)) },
@@ -205,10 +223,14 @@ fun NoticeCustomScreen(
             }
             if (!viewModel.appsLoaded) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(id = R.string.notice_loading_apps),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        ExpressiveLoadingIndicator()
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(id = R.string.notice_loading_apps),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             } else {
                 val bottomPadding = WindowInsets.safeDrawing
@@ -336,7 +358,19 @@ private fun AppRow(
                 )
             }
         }
-        if (expanded) {
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(
+                animationSpec = one.yufz.hmspush.app.theme.ExpressiveMotion.defaultSpatial(),
+            ) + fadeIn(
+                animationSpec = one.yufz.hmspush.app.theme.ExpressiveMotion.defaultEffects(),
+            ),
+            exit = shrinkVertically(
+                animationSpec = one.yufz.hmspush.app.theme.ExpressiveMotion.defaultSpatial(),
+            ) + fadeOut(
+                animationSpec = one.yufz.hmspush.app.theme.ExpressiveMotion.defaultEffects(),
+            ),
+        ) {
             val libBitmap = libIcon?.iconBitmap
             val customBitmap = remember(custom?.iconBase64) { custom?.decodeBitmap() }
             Column(
@@ -380,13 +414,13 @@ private fun AppRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    TextButton(onClick = onPickImage) {
+                    ExpressiveTextButton(onClick = onPickImage) {
                         Text(text = stringResource(id = R.string.notice_pick_image))
                     }
-                    TextButton(onClick = onUseLibrary, enabled = libIcon != null) {
+                    ExpressiveTextButton(onClick = onUseLibrary, enabled = libIcon != null) {
                         Text(text = stringResource(id = R.string.notice_use_lib))
                     }
-                    TextButton(onClick = onDeleteCustom, enabled = custom?.iconBase64 != null) {
+                    ExpressiveTextButton(onClick = onDeleteCustom, enabled = custom?.iconBase64 != null) {
                         Text(text = stringResource(id = R.string.notice_delete_custom))
                     }
                 }
@@ -407,7 +441,7 @@ private fun PreviewItem(label: String, content: @Composable () -> Unit) {
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
         ) {
@@ -435,6 +469,7 @@ private fun CustomIconEditDialog(
         bitmap
     }
     AlertDialog(
+        shape = ExpressiveDialogShape,
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(id = R.string.notice_custom_icon)) },
         text = {
@@ -442,7 +477,7 @@ private fun CustomIconEditDialog(
                 Box(
                     modifier = Modifier
                         .size(96.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(24.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -471,12 +506,12 @@ private fun CustomIconEditDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(processed) }) {
+            ExpressiveTextButton(onClick = { onConfirm(processed) }) {
                 Text(text = stringResource(id = R.string.notice_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            ExpressiveTextButton(onClick = onDismiss) {
                 Text(text = stringResource(id = R.string.notice_cancel))
             }
         },
